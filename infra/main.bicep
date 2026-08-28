@@ -19,7 +19,7 @@ param projectName string = 'foundryagent'
 @description('Principal ID of the deploying user. Azure Developer CLI populates this automatically.')
 param principalId string
 
-@description('Azure region for AI Foundry Account — must support GPT-4o-mini. Defaults to swedencentral.')
+@description('Azure region for AI Foundry Account — must support GPT-5.4-mini. Defaults to swedencentral.')
 param aiFoundryLocation string = 'swedencentral'
 
 @description('Azure region for AI Search — fallback when primary region is capacity-constrained.')
@@ -160,6 +160,9 @@ output aiAccountName string = aiFoundry.outputs.accountName
 
 @description('AI Foundry Project name.')
 output aiProjectName string = aiFoundry.outputs.projectName
+
+@description('AI model deployment name for the Python agent.')
+output AI_MODEL_DEPLOYMENT_NAME string = aiFoundry.outputs.modelDeploymentName
 
 @description('Resource group name.')
 output resourceGroupName string = resourceGroup().name

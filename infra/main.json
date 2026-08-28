@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.41.2.15936",
-      "templateHash": "10139849815068487584"
+      "templateHash": "11233722275904800681"
     }
   },
   "parameters": {
@@ -40,7 +40,7 @@
       "type": "string",
       "defaultValue": "swedencentral",
       "metadata": {
-        "description": "Azure region for AI Foundry Account — must support GPT-4o-mini. Defaults to swedencentral."
+        "description": "Azure region for AI Foundry Account — must support GPT-5.4-mini. Defaults to swedencentral."
       }
     },
     "aiSearchLocation": {
@@ -3839,7 +3839,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.41.2.15936",
-              "templateHash": "5315577938153138727"
+              "templateHash": "11162158217742586857"
             }
           },
           "parameters": {
@@ -3908,7 +3908,11 @@
                   },
                   "blobServices": {
                     "value": {
-                      "containers": []
+                      "containers": [
+                        {
+                          "name": "agent-storage"
+                        }
+                      ]
                     }
                   },
                   "diagnosticSettings": {
@@ -13038,7 +13042,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.41.2.15936",
-              "templateHash": "1956113475711539378"
+              "templateHash": "17775005177125024716"
             }
           },
           "parameters": {
@@ -13057,7 +13061,7 @@
             "location": {
               "type": "string",
               "metadata": {
-                "description": "Azure region for AI Foundry resources (must support GPT-4o-mini)."
+                "description": "Azure region for AI Foundry resources (must support GPT-5.4-mini)."
               }
             },
             "tags": {
@@ -13126,7 +13130,8 @@
               "properties": {
                 "customSubDomainName": "[parameters('accountName')]",
                 "publicNetworkAccess": "Enabled",
-                "disableLocalAuth": false
+                "disableLocalAuth": false,
+                "allowProjectManagement": true
               }
             },
             {
@@ -13156,16 +13161,16 @@
             {
               "type": "Microsoft.CognitiveServices/accounts/deployments",
               "apiVersion": "2025-06-01",
-              "name": "[format('{0}/{1}', parameters('accountName'), 'gpt-4.1-mini')]",
+              "name": "[format('{0}/{1}', parameters('accountName'), 'gpt-5.4-mini')]",
               "sku": {
-                "name": "Standard",
+                "name": "GlobalStandard",
                 "capacity": 30
               },
               "properties": {
                 "model": {
                   "format": "OpenAI",
-                  "name": "gpt-4.1-mini",
-                  "version": "2025-04-14"
+                  "name": "gpt-5.4-mini",
+                  "version": "2026-03-17"
                 },
                 "raiPolicyName": "Microsoft.DefaultV2"
               },
@@ -13188,7 +13193,7 @@
               },
               "dependsOn": [
                 "[resourceId('Microsoft.CognitiveServices/accounts', parameters('accountName'))]",
-                "[resourceId('Microsoft.CognitiveServices/accounts/deployments', parameters('accountName'), 'gpt-4.1-mini')]"
+                "[resourceId('Microsoft.CognitiveServices/accounts/deployments', parameters('accountName'), 'gpt-5.4-mini')]"
               ]
             },
             {
@@ -13196,11 +13201,13 @@
               "apiVersion": "2025-06-01",
               "name": "[format('{0}/{1}/{2}', parameters('accountName'), parameters('projectName'), 'agent-storage')]",
               "properties": {
-                "category": "AzureBlob",
+                "category": "AzureStorageAccount",
                 "target": "[format('https://{0}.blob.{1}', parameters('storageAccountName'), environment().suffixes.storage)]",
                 "authType": "AAD",
                 "metadata": {
-                  "ResourceId": "[parameters('storageAccountId')]"
+                  "ResourceId": "[parameters('storageAccountId')]",
+                  "AccountName": "[parameters('storageAccountName')]",
+                  "ContainerName": "agent-storage"
                 }
               },
               "dependsOn": [
@@ -13253,25 +13260,6 @@
                 "[resourceId('Microsoft.CognitiveServices/accounts/projects/connections', parameters('accountName'), parameters('projectName'), 'agent-search')]",
                 "[resourceId('Microsoft.CognitiveServices/accounts/projects/connections', parameters('accountName'), parameters('projectName'), 'agent-storage')]"
               ]
-            },
-            {
-              "type": "Microsoft.CognitiveServices/accounts/projects/capabilityHosts",
-              "apiVersion": "2025-04-01-preview",
-              "name": "[format('{0}/{1}/{2}', parameters('accountName'), parameters('projectName'), 'caphost-project')]",
-              "properties": {
-                "storageConnections": [
-                  "agent-storage"
-                ],
-                "vectorStoreConnections": [
-                  "agent-search"
-                ]
-              },
-              "dependsOn": [
-                "[resourceId('Microsoft.CognitiveServices/accounts/capabilityHosts', parameters('accountName'), 'caphost-account')]",
-                "[resourceId('Microsoft.CognitiveServices/accounts/projects', parameters('accountName'), parameters('projectName'))]",
-                "[resourceId('Microsoft.CognitiveServices/accounts/projects/connections', parameters('accountName'), parameters('projectName'), 'agent-search')]",
-                "[resourceId('Microsoft.CognitiveServices/accounts/projects/connections', parameters('accountName'), parameters('projectName'), 'agent-storage')]"
-              ]
             }
           ],
           "outputs": {
@@ -13309,6 +13297,13 @@
                 "description": "Principal ID of the AI Foundry Project system-assigned managed identity."
               },
               "value": "[reference(resourceId('Microsoft.CognitiveServices/accounts/projects', parameters('accountName'), parameters('projectName')), '2025-06-01', 'full').identity.principalId]"
+            },
+            "modelDeploymentName": {
+              "type": "string",
+              "metadata": {
+                "description": "Name of the deployed AI model."
+              },
+              "value": "gpt-5.4-mini"
             }
           }
         }
@@ -13530,6 +13525,72 @@
         "[resourceId('Microsoft.Resources/deployments', format('cosmos-{0}-deployment', variables('uniqueSuffix')))]",
         "[resourceId('Microsoft.Resources/deployments', format('storage-{0}-deployment', variables('uniqueSuffix')))]"
       ]
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('caphost-project-{0}-deployment', variables('uniqueSuffix'))]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "accountName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', format('ai-foundry-{0}-deployment', variables('uniqueSuffix'))), '2025-04-01').outputs.accountName.value]"
+          },
+          "projectName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', format('ai-foundry-{0}-deployment', variables('uniqueSuffix'))), '2025-04-01').outputs.projectName.value]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.41.2.15936",
+              "templateHash": "12780058295607406611"
+            }
+          },
+          "parameters": {
+            "accountName": {
+              "type": "string",
+              "metadata": {
+                "description": "AI Foundry Account name (parent of the project)."
+              }
+            },
+            "projectName": {
+              "type": "string",
+              "metadata": {
+                "description": "AI Foundry Project name."
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.CognitiveServices/accounts/projects/capabilityHosts",
+              "apiVersion": "2025-04-01-preview",
+              "name": "[format('{0}/{1}/{2}', parameters('accountName'), parameters('projectName'), 'caphost-project')]",
+              "properties": {
+                "storageConnections": [
+                  "agent-storage"
+                ],
+                "vectorStoreConnections": [
+                  "agent-search"
+                ],
+                "threadStorageConnections": [
+                  "agent-cosmos"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', format('ai-foundry-{0}-deployment', variables('uniqueSuffix')))]",
+        "[resourceId('Microsoft.Resources/deployments', format('rbac-{0}-deployment', variables('uniqueSuffix')))]"
+      ]
     }
   ],
   "outputs": {
@@ -13553,6 +13614,13 @@
         "description": "AI Foundry Project name."
       },
       "value": "[reference(resourceId('Microsoft.Resources/deployments', format('ai-foundry-{0}-deployment', variables('uniqueSuffix'))), '2025-04-01').outputs.projectName.value]"
+    },
+    "AI_MODEL_DEPLOYMENT_NAME": {
+      "type": "string",
+      "metadata": {
+        "description": "AI model deployment name for the Python agent."
+      },
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('ai-foundry-{0}-deployment', variables('uniqueSuffix'))), '2025-04-01').outputs.modelDeploymentName.value]"
     },
     "resourceGroupName": {
       "type": "string",

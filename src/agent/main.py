@@ -27,7 +27,7 @@ from tools import ALL_TOOL_SCHEMAS, FUNCTION_HANDLERS
 load_dotenv()
 
 ENDPOINT = os.environ.get("AZURE_AI_PROJECT_ENDPOINT", "")
-MODEL = "gpt-4o-mini"
+MODEL_DEPLOYMENT_NAME = os.environ.get("AI_MODEL_DEPLOYMENT_NAME", "gpt-5.4-mini")
 
 
 def create_client() -> AIProjectClient:
@@ -44,7 +44,7 @@ def create_agent(client: AIProjectClient) -> str:
     custom_functions = FunctionTool(functions=ALL_TOOL_SCHEMAS)
 
     agent = client.agents.create_agent(
-        model=MODEL,
+        model=MODEL_DEPLOYMENT_NAME,
         name="foundry-demo-agent",
         instructions=(
             "You are a helpful assistant with access to multiple tools.\n"

@@ -7,7 +7,7 @@ param accountName string
 @description('AI Foundry Project name.')
 param projectName string
 
-@description('Azure region for AI Foundry resources (must support GPT-4o-mini).')
+@description('Azure region for AI Foundry resources (must support GPT-5.4-mini).')
 param location string
 
 @description('Resource tags.')
@@ -82,21 +82,21 @@ resource aiAccountDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-
 }
 
 // ──────────────────────────────────────────────
-// GPT-4o-mini Model Deployment
+// GPT-5.4-mini Model Deployment
 // ──────────────────────────────────────────────
 
-resource gpt4oMiniDeployment 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = {
+resource modelDeployment 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = {
   parent: aiAccount
-  name: 'gpt-4.1-mini'
+  name: 'gpt-5.4-mini'
   sku: {
-    name: 'Standard'
+    name: 'GlobalStandard'
     capacity: 30
   }
   properties: {
     model: {
       format: 'OpenAI'
-      name: 'gpt-4.1-mini'
-      version: '2025-04-14'
+      name: 'gpt-5.4-mini'
+      version: '2026-03-17'
     }
     raiPolicyName: 'Microsoft.DefaultV2'
   }
@@ -119,7 +119,7 @@ resource aiProject 'Microsoft.CognitiveServices/accounts/projects@2025-06-01' = 
     description: 'Azure AI Foundry project for multi-tool agentic agent demo with Code Interpreter, File Search, and Custom Functions.'
   }
   dependsOn: [
-    gpt4oMiniDeployment
+    modelDeployment
   ]
 }
 
@@ -207,3 +207,6 @@ output projectEndpoint string = 'https://${accountName}.cognitiveservices.azure.
 
 @description('Principal ID of the AI Foundry Project system-assigned managed identity.')
 output projectPrincipalId string = aiProject.identity.principalId
+
+@description('Name of the deployed AI model.')
+output modelDeploymentName string = modelDeployment.name

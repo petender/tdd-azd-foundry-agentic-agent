@@ -27,7 +27,7 @@ It showcases keyless managed identity integration for agent tools and storage/se
 - rg-pdtfoun - Azure Resource Group.
 - ai-foundryage-pdt-lgeur5 - AI Foundry account.
 - aiproj-foundryagent-pdtfoun - AI Foundry project.
-- gpt-4.1-mini - model deployment.
+- gpt-5.4-mini - model deployment.
 - cosmos-foundryage-pdt-lgeur5, stfoundryapdtlgeur5, search-foundryage-pdt-lgeur5.
 - log-foundryagent-pdtfoun and appi-foundryagent-pdtfoun.
 
