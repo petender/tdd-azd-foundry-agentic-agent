@@ -4,8 +4,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.41.2.15936",
-      "templateHash": "11233722275904800681"
+      "version": "0.50.24.23643",
+      "templateHash": "12143873221965110700"
     }
   },
   "parameters": {
@@ -97,8 +97,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.41.2.15936",
-              "templateHash": "9354999867822419008"
+              "version": "0.50.24.23643",
+              "templateHash": "14176949977503389679"
             }
           },
           "parameters": {
@@ -3838,8 +3838,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.41.2.15936",
-              "templateHash": "11162158217742586857"
+              "version": "0.50.24.23643",
+              "templateHash": "9797605567844945995"
             }
           },
           "parameters": {
@@ -9079,8 +9079,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.41.2.15936",
-              "templateHash": "10235005781841344675"
+              "version": "0.50.24.23643",
+              "templateHash": "2785251274944270163"
             }
           },
           "parameters": {
@@ -12923,8 +12923,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.41.2.15936",
-              "templateHash": "10577273489863627374"
+              "version": "0.50.24.23643",
+              "templateHash": "5171990359135769351"
             }
           },
           "parameters": {
@@ -13041,8 +13041,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.41.2.15936",
-              "templateHash": "17775005177125024716"
+              "version": "0.50.24.23643",
+              "templateHash": "4117035124705837837"
             }
           },
           "parameters": {
@@ -13130,7 +13130,7 @@
               "properties": {
                 "customSubDomainName": "[parameters('accountName')]",
                 "publicNetworkAccess": "Enabled",
-                "disableLocalAuth": false,
+                "disableLocalAuth": true,
                 "allowProjectManagement": true
               }
             },
@@ -13362,8 +13362,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.41.2.15936",
-              "templateHash": "3995885514995640472"
+              "version": "0.50.24.23643",
+              "templateHash": "378316208281458807"
             }
           },
           "parameters": {
@@ -13549,8 +13549,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.41.2.15936",
-              "templateHash": "12780058295607406611"
+              "version": "0.50.24.23643",
+              "templateHash": "10618490919673375932"
             }
           },
           "parameters": {
