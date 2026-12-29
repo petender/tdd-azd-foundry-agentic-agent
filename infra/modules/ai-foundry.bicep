@@ -52,7 +52,7 @@ resource aiAccount 'Microsoft.CognitiveServices/accounts@2025-06-01' = {
   properties: {
     customSubDomainName: accountName
     publicNetworkAccess: 'Enabled'
-    disableLocalAuth: false
+    disableLocalAuth: true
     allowProjectManagement: true
   }
 }
@@ -169,25 +169,8 @@ resource searchConnection 'Microsoft.CognitiveServices/accounts/projects/connect
 }
 
 // ──────────────────────────────────────────────
-// Capability Host — Account Level
+// Capability hosts are deployed separately after the supporting role assignments.
 // ──────────────────────────────────────────────
-
-resource accountCapabilityHost 'Microsoft.CognitiveServices/accounts/capabilityHosts@2025-04-01-preview' = {
-  parent: aiAccount
-  name: 'caphost-account'
-  properties: {
-    capabilityHostKind: 'Agents'
-  }
-  dependsOn: [
-    aiProject
-    storageConnection
-    cosmosConnection
-    searchConnection
-  ]
-}
-
-// NOTE: Project-level caphost is in a separate module (caphost-project.bicep)
-// to ensure RBAC assignments are in place before caphost provisioning.
 
 // ──────────────────────────────────────────────
 // Outputs
@@ -203,7 +186,7 @@ output accountName string = aiAccount.name
 output projectName string = aiProject.name
 
 @description('AI Foundry Project endpoint for SDK access.')
-output projectEndpoint string = 'https://${accountName}.cognitiveservices.azure.com/api/projects/${projectName}'
+output projectEndpoint string = 'https://${accountName}.services.ai.azure.com/api/projects/${projectName}'
 
 @description('Principal ID of the AI Foundry Project system-assigned managed identity.')
 output projectPrincipalId string = aiProject.identity.principalId

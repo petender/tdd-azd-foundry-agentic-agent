@@ -17,6 +17,14 @@ resource aiProject 'Microsoft.CognitiveServices/accounts/projects@2025-06-01' ex
   name: projectName
 }
 
+resource accountCapabilityHost 'Microsoft.CognitiveServices/accounts/capabilityHosts@2025-04-01-preview' = {
+  parent: aiAccount
+  name: 'caphost-account'
+  properties: {
+    capabilityHostKind: 'Agents'
+  }
+}
+
 resource projectCapabilityHost 'Microsoft.CognitiveServices/accounts/projects/capabilityHosts@2025-04-01-preview' = {
   parent: aiProject
   name: 'caphost-project'
@@ -31,4 +39,7 @@ resource projectCapabilityHost 'Microsoft.CognitiveServices/accounts/projects/ca
       'agent-cosmos'
     ]
   }
+  dependsOn: [
+    accountCapabilityHost
+  ]
 }

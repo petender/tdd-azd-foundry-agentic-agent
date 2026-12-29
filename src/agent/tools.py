@@ -69,7 +69,9 @@ _MOCK_INVENTORY: dict[str, int] = {
 
 def get_weather(city: str) -> str:
     """Return mock weather data for a city."""
-    data = _MOCK_WEATHER.get(city.lower(), {"temp_c": 20, "description": "Clear skies"})
+    data = _MOCK_WEATHER.get(city.lower())
+    if data is None:
+        return json.dumps({"city": city, "error": "No mock weather data for this city"})
     return json.dumps({"city": city, **data})
 
 
