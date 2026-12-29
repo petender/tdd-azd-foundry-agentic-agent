@@ -1,24 +1,11 @@
-"""Azure AI Foundry Agentic Agent — Multi-tool demo.
-
-Creates an agent with Code Interpreter, File Search, and Custom Function Calling,
-then runs a multi-turn conversation to showcase agentic capabilities.
-"""
+"""Foundry prompt agent with code interpreter and locally executed functions."""
 
 import json
 import os
-import sys
+import uuid
 
 from azure.ai.projects import AIProjectClient
-from azure.ai.projects.models import (
-    AgentThread,
-    CodeInterpreterTool,
-    FunctionTool,
-    MessageRole,
-    RunStatus,
-    SubmitToolOutputsAction,
-    ThreadRun,
-    ToolOutput,
-)
+from azure.ai.projects.models import CodeInterpreterTool, FunctionTool, PromptAgentDefinition
 from azure.identity import DefaultAzureCredential
 from dotenv import load_dotenv
 
@@ -26,129 +13,92 @@ from tools import ALL_TOOL_SCHEMAS, FUNCTION_HANDLERS
 
 load_dotenv()
 
-ENDPOINT = os.environ.get("AZURE_AI_PROJECT_ENDPOINT", "")
-MODEL_DEPLOYMENT_NAME = os.environ.get("AI_MODEL_DEPLOYMENT_NAME", "gpt-5.4-mini")
 
-
-def create_client() -> AIProjectClient:
-    """Create an authenticated AIProjectClient using DefaultAzureCredential."""
-    if not ENDPOINT:
-        print("ERROR: Set AZURE_AI_PROJECT_ENDPOINT in .env or environment.")
-        sys.exit(1)
-    return AIProjectClient(endpoint=ENDPOINT, credential=DefaultAzureCredential())
-
-
-def create_agent(client: AIProjectClient) -> str:
-    """Create an agent with Code Interpreter and Custom Functions."""
-    code_interpreter = CodeInterpreterTool()
-    custom_functions = FunctionTool(functions=ALL_TOOL_SCHEMAS)
-
-    agent = client.agents.create_agent(
-        model=MODEL_DEPLOYMENT_NAME,
-        name="foundry-demo-agent",
-        instructions=(
-            "You are a helpful assistant with access to multiple tools.\n"
-            "- Use the Code Interpreter to run Python code for calculations or data analysis.\n"
-            "- Use get_weather() to look up current weather for any city.\n"
-            "- Use lookup_inventory() to check product stock levels.\n"
-            "Always explain what tool you are using and why."
+def create_agent(client: AIProjectClient, model: str):
+    """Create an isolated agent so cleanup cannot remove another user's agent."""
+    tools = [CodeInterpreterTool()]
+    for schema in ALL_TOOL_SCHEMAS:
+        function = schema["function"]
+        parameters = {**function["parameters"], "additionalProperties": False}
+        tools.append(FunctionTool(
+            name=function["name"],
+            description=function["description"],
+            parameters=parameters,
+            strict=True,
+        ))
+    return client.agents.create_version(
+        agent_name=f"foundry-demo-{uuid.uuid4().hex}",
+        definition=PromptAgentDefinition(
+            model=model,
+            instructions=(
+                "You are a helpful assistant with access to code interpreter and functions. "
+                "Weather and inventory functions return fictional demo data."
+            ),
+            tools=tools,
         ),
-        tools=code_interpreter.definitions + custom_functions.definitions,
     )
-    print(f"[+] Agent created: {agent.id}")
-    return agent.id
 
 
-def run_conversation(client: AIProjectClient, agent_id: str) -> None:
-    """Run a multi-turn conversation demonstrating all tools."""
-    thread: AgentThread = client.agents.create_thread()
-    print(f"[+] Thread created: {thread.id}\n")
-
+def run_conversation(client, agent_name: str) -> None:
+    """Run the demo and submit any model-requested function outputs."""
     prompts = [
-        "What's the weather like in Stockholm and Tokyo right now?",
-        "Check the inventory for SKU-1234 and SKU-5678. Which one is out of stock?",
-        "Using code interpreter, calculate the compound interest on $10,000 at 5% annual rate over 10 years, compounded monthly. Show the formula and result.",
+        "What's the weather like in Stockholm and Tokyo?",
+        "Check inventory for SKU-1234 and SKU-5678. Which one is out of stock?",
+        "Use code interpreter to calculate compound interest on $10,000 at 5% "
+        "annually over 10 years, compounded monthly. Show the formula and result.",
     ]
-
-    for i, prompt in enumerate(prompts, 1):
-        print(f"{'='*60}")
-        print(f"Turn {i}: {prompt}")
-        print(f"{'='*60}")
-
-        client.agents.create_message(
-            thread_id=thread.id,
-            role=MessageRole.USER,
-            content=prompt,
-        )
-
-        run: ThreadRun = client.agents.create_run(
-            thread_id=thread.id,
-            agent_id=agent_id,
-        )
-
-        run = _process_run(client, thread.id, run)
-
-        messages = client.agents.list_messages(thread_id=thread.id)
-        latest = messages.data[0]
-        for content_block in latest.content:
-            if hasattr(content_block, "text"):
-                print(f"\nAssistant:\n{content_block.text.value}\n")
-
-    client.agents.delete_thread(thread.id)
-    print("[+] Thread deleted — conversation complete.")
-
-
-def _process_run(client: AIProjectClient, thread_id: str, run: ThreadRun) -> ThreadRun:
-    """Poll a run to completion, handling function calls as they arise."""
-    while run.status in (RunStatus.QUEUED, RunStatus.IN_PROGRESS, RunStatus.REQUIRES_ACTION):
-        if run.status == RunStatus.REQUIRES_ACTION:
-            run = _handle_tool_calls(client, thread_id, run)
-        else:
-            import time
-            time.sleep(1)
-            run = client.agents.get_run(thread_id=thread_id, run_id=run.id)
-
-    if run.status == RunStatus.FAILED:
-        print(f"[!] Run failed: {run.last_error}")
-    return run
-
-
-def _handle_tool_calls(client: AIProjectClient, thread_id: str, run: ThreadRun) -> ThreadRun:
-    """Execute required function calls and submit outputs back to the run."""
-    action: SubmitToolOutputsAction = run.required_action
-    tool_outputs: list[ToolOutput] = []
-
-    for tool_call in action.submit_tool_outputs.tool_calls:
-        fn_name = tool_call.function.name
-        fn_args = json.loads(tool_call.function.arguments)
-        print(f"  -> Calling {fn_name}({fn_args})")
-
-        handler = FUNCTION_HANDLERS.get(fn_name)
-        if handler:
-            result = handler(fn_args)
-        else:
-            result = json.dumps({"error": f"Unknown function: {fn_name}"})
-
-        tool_outputs.append(ToolOutput(tool_call_id=tool_call.id, output=result))
-
-    run = client.agents.submit_tool_outputs_to_run(
-        thread_id=thread_id,
-        run_id=run.id,
-        tool_outputs=tool_outputs,
-    )
-    return run
+    previous_response_id = None
+    with client.get_openai_client() as openai_client:
+        for prompt in prompts:
+            response = openai_client.responses.create(
+                input=prompt,
+                previous_response_id=previous_response_id,
+                extra_body={"agent_reference": {"name": agent_name, "type": "agent_reference"}},
+            )
+            for _ in range(10):
+                if response.status != "completed":
+                    raise RuntimeError(f"Agent response ended with status {response.status}: {response.error}")
+                calls = [item for item in response.output if item.type == "function_call"]
+                if not calls:
+                    break
+                outputs = []
+                for call in calls:
+                    handler = FUNCTION_HANDLERS.get(call.name)
+                    if handler is None:
+                        raise RuntimeError(f"Unknown function requested: {call.name}")
+                    outputs.append({
+                        "type": "function_call_output",
+                        "call_id": call.call_id,
+                        "output": handler(json.loads(call.arguments)),
+                    })
+                response = openai_client.responses.create(
+                    input=outputs,
+                    previous_response_id=response.id,
+                    extra_body={"agent_reference": {"name": agent_name, "type": "agent_reference"}},
+                )
+            else:
+                raise RuntimeError("The agent exceeded the function-call limit.")
+            if response.status != "completed":
+                raise RuntimeError(f"Agent response ended with status {response.status}: {response.error}")
+            if not response.output_text:
+                raise RuntimeError("The agent returned no text response.")
+            print(f"\nUser: {prompt}\nAssistant: {response.output_text}")
+            previous_response_id = response.id
 
 
 def main() -> None:
-    """Entry point — create client, agent, run conversation, clean up."""
-    client = create_client()
-    agent_id = create_agent(client)
-
-    try:
-        run_conversation(client, agent_id)
-    finally:
-        client.agents.delete_agent(agent_id)
-        print("[+] Agent deleted — cleanup complete.")
+    endpoint = os.environ.get("AZURE_AI_PROJECT_ENDPOINT")
+    if not endpoint:
+        raise RuntimeError("Set AZURE_AI_PROJECT_ENDPOINT in .env or the environment.")
+    model = os.environ.get("AI_MODEL_DEPLOYMENT_NAME", "gpt-5.4-mini")
+    with DefaultAzureCredential() as credential, AIProjectClient(
+        endpoint=endpoint, credential=credential
+    ) as client:
+        agent = create_agent(client, model)
+        try:
+            run_conversation(client, agent.name)
+        finally:
+            client.agents.delete(agent.name)
 
 
 if __name__ == "__main__":
